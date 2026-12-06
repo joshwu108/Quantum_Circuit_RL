@@ -1,0 +1,34 @@
+# Paper-faithful config but with the 5-gate episode cap used by the authors' Ndqn.py
+# (the paper says 20; the 2-qubit script says 5). Resolves the cap ambiguity empirically.
+name: bell_dqn_uniform_paper_cap5
+n_rounds: 100            # paper: "we conduct 100 rounds"
+episodes_per_round: 100  # paper: "the agent is trained for 100 episodes"
+eval_episodes: 1         # greedy, deterministic -> one rollout suffices
+target_update_every_episodes: 25   # authors' Ndqn.py (2-qubit): hard copy every 25 episodes
+base_seed: 0
+device: cpu
+env:
+  task: bell_phi_plus
+  max_steps: 5           # authors' Ndqn.py 2-qubit script uses 5 steps per episode
+  success_reward: 100.0  # paper: R = 100
+  step_reward: 0.0       # paper: 0 otherwise
+  fidelity_threshold: 0.99
+dqn:
+  gamma: 0.95
+  learning_rate: 0.1     # paper "alpha = 0.1"; authors pass it to Adam as lr
+  batch_size: 64
+  buffer_size: 10000
+  hidden_sizes: [128, 128]   # + output layer = "three FC layers of 128"
+  loss: mse
+  double_dqn: false
+  grad_clip_norm: null
+  target_update: hard
+  learning_starts: 0
+  train_frequency: 1
+epsilon:
+  start: 0.9             # authors' Ndqn.py
+  end: 0.05
+  decay: 0.995           # per episode
+  schedule: exponential
+replay:
+  kind: uniform
