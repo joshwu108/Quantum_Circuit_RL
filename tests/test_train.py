@@ -101,3 +101,15 @@ def test_run_experiment_writes_results(tmp_path: Path):
     summary = json.loads((tmp_path / "summary.json").read_text())
     assert summary["eval_success_rate"] == out.eval_success_rate
     assert summary["seeds"] == [7, 8]
+
+
+def test_episode_log_records_start_state_q_diagnostics():
+    cfg = tiny_config()
+    rr = run_round(cfg, seed=3)
+    e = rr.episodes[-1]
+    assert np.isfinite(e.q0_max) and 0 <= e.q0_greedy_action < 6
+    assert e.mean_is_weight == pytest.approx(1.0)
+    assert e.mean_abs_td is not None and np.isfinite(e.mean_abs_td)
+    assert rr.greedy_flips == sum(
+        a.q0_greedy_action != b.q0_greedy_action for a, b in zip(rr.episodes, rr.episodes[1:])
+    )

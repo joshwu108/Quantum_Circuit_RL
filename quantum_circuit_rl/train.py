@@ -11,12 +11,15 @@ Protocol (paper Sec. "Experiments" and the authors' ``Ndqn.py``):
 from __future__ import annotations
 
 import json
+import multiprocessing as mp
 import time
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import torch
 import yaml
 
 from quantum_circuit_rl.dqn.agent import DQNAgent
@@ -35,8 +38,12 @@ class EpisodeLog:
     length: int
     success: bool
     epsilon: float
-    mean_loss: float | None
+    mean_loss: float | None  # training objective (IS-weighted for PER; not comparable across replay kinds)
     learn_steps: int
+    mean_abs_td: float | None = None  # unweighted |TD| on sampled batches (sampling distribution differs by kind)
+    mean_is_weight: float | None = None
+    q0_max: float = float("nan")  # max_a Q(S0, a) after the episode: replay-independent learning signal
+    q0_greedy_action: int | None = None  # argmax_a Q(S0, a) after the episode
 
 
 @dataclass(frozen=True)
@@ -46,6 +53,7 @@ class RoundResult:
     eval: list[EpisodeResult]
     learn_steps: int
     wall_time_s: float
+    final_beta: float | None = None  # PER importance-sampling exponent at the end of training
 
     @property
     def eval_success(self) -> bool:
@@ -58,6 +66,12 @@ class RoundResult:
     @property
     def train_success_rate(self) -> float:
         return float(np.mean([e.success for e in self.episodes]))
+
+    @property
+    def greedy_flips(self) -> int:
+        """Number of episodes after which the greedy action at S0 changed (policy churn)."""
+        acts = [e.q0_greedy_action for e in self.episodes]
+        return int(sum(a != b for a, b in zip(acts, acts[1:])))
 
 
 @dataclass(frozen=True)
@@ -86,14 +100,31 @@ def make_env(config: ExperimentConfig) -> QuantumCircuitEnv:
 
 
 def make_buffer(config: ExperimentConfig, obs_shape: tuple[int, ...], seed: int) -> ReplayBuffer:
-    if config.replay.kind == "uniform":
+    """Build the replay buffer. Both kinds expose the same ``sample``/``update_priorities`` API.
+
+    ``reservoir.FastPERBuffer`` (the user's library, used unmodified) draws from the
+    legacy global ``np.random``; ``run_round`` reseeds it per round, so results stay
+    deterministic and independent of execution order or process placement.
+    """
+    r = config.replay
+    if r.kind == "uniform":
         return UniformReplayBuffer(config.dqn.buffer_size, obs_shape, seed=seed, device=config.device)
-    raise NotImplementedError("PER replay is milestone 2; only 'uniform' is available")
+    from reservoir import FastPERBuffer  # imported lazily so the uniform baseline has no hard dependency
+
+    return FastPERBuffer(
+        capacity=config.dqn.buffer_size,
+        obs_shape=tuple(obs_shape),
+        action_dim=1,
+        alpha=r.alpha,
+        beta=r.beta_start,
+        epsilon=r.epsilon,
+        device=config.device,
+    )
 
 
 def _run_episode(agent: DQNAgent, env: QuantumCircuitEnv, epsilon: float, train_frequency: int, step_counter: list[int]):
     obs, _ = env.reset()
-    total, losses, done = 0.0, [], False
+    total, results, done = 0.0, [], False
     while not done:
         action = agent.act(obs, epsilon)
         next_obs, reward, terminated, truncated, info = env.step(action)
@@ -104,17 +135,18 @@ def _run_episode(agent: DQNAgent, env: QuantumCircuitEnv, epsilon: float, train_
         if step_counter[0] % train_frequency == 0:
             result = agent.learn()
             if result is not None:
-                losses.append(result.loss)
+                results.append(result)
         obs = next_obs
         total += reward
         done = terminated or truncated
-    return total, info, losses
+    return total, info, results
 
 
 def run_round(config: ExperimentConfig, seed: int) -> RoundResult:
     """Train a fresh agent for ``episodes_per_round`` episodes, then evaluate greedily."""
     t0 = time.perf_counter()
     seed_everything(seed)
+    torch.set_num_threads(1)  # same reduction order whether rounds run serially or in worker processes
     env = make_env(config)
     env.reset(seed=seed)
     env.action_space.seed(seed)
@@ -124,11 +156,17 @@ def run_round(config: ExperimentConfig, seed: int) -> RoundResult:
 
     logs: list[EpisodeLog] = []
     env_steps = [0]
+    beta = None
+    obs0, _ = env.reset()  # S0 = I, used for the replay-independent Q diagnostics
     for ep in range(config.episodes_per_round):
         eps = config.epsilon.value(ep)
-        total, info, losses = _run_episode(agent, env, eps, config.dqn.train_frequency, env_steps)
+        beta = config.replay.beta_at(ep, config.episodes_per_round)
+        if beta is not None:
+            buffer.beta = beta  # FastPERBuffer reads beta at every sample()
+        total, info, results = _run_episode(agent, env, eps, config.dqn.train_frequency, env_steps)
         if (ep + 1) % config.target_update_every_episodes == 0:
             agent.update_target_network()
+        q0 = agent.q_values(obs0)
         logs.append(
             EpisodeLog(
                 episode=ep,
@@ -136,13 +174,30 @@ def run_round(config: ExperimentConfig, seed: int) -> RoundResult:
                 length=int(info["step"]),
                 success=bool(info["success"]),
                 epsilon=float(eps),
-                mean_loss=float(np.mean(losses)) if losses else None,
+                mean_loss=float(np.mean([r.loss for r in results])) if results else None,
                 learn_steps=agent.learn_steps,
+                mean_abs_td=float(np.mean([r.mean_abs_td for r in results])) if results else None,
+                mean_is_weight=float(np.mean([r.mean_is_weight for r in results])) if results else None,
+                q0_max=float(q0.max()),
+                q0_greedy_action=int(q0.argmax()),
             )
         )
 
     evals = [greedy_rollout(agent, env) for _ in range(config.eval_episodes)]
-    return RoundResult(seed=seed, episodes=logs, eval=evals, learn_steps=agent.learn_steps, wall_time_s=time.perf_counter() - t0)
+    return RoundResult(
+        seed=seed,
+        episodes=logs,
+        eval=evals,
+        learn_steps=agent.learn_steps,
+        wall_time_s=time.perf_counter() - t0,
+        final_beta=beta,
+    )
+
+
+def _round_worker(args: tuple[ExperimentConfig, int]) -> RoundResult:
+    """Entry point for process-isolated rounds (spawned, so no inherited RNG state)."""
+    config, seed = args
+    return run_round(config, seed)
 
 
 # ------------------------------------------------------------------ persistence
@@ -169,8 +224,10 @@ def rounds_frame(result: ExperimentResult) -> pd.DataFrame:
                 "eval_circuit": " ".join(ev.circuit),
                 "first_success_episode": r.first_success_episode,
                 "train_success_rate": r.train_success_rate,
+                "greedy_flips": r.greedy_flips,
                 "learn_steps": r.learn_steps,
                 "wall_time_s": r.wall_time_s,
+                "final_beta": r.final_beta,
             }
         )
     return pd.DataFrame(rows)
@@ -203,21 +260,44 @@ def save_experiment(result: ExperimentResult, out_dir: Path) -> None:
     (out_dir / "summary.json").write_text(json.dumps(summarize(result), indent=2))
 
 
-def run_experiment(config: ExperimentConfig, out_dir: str | Path | None = None, verbose: bool = False) -> ExperimentResult:
-    rounds: list[RoundResult] = []
-    for i in range(config.n_rounds):
-        seed = config.base_seed + i
+def _report(config: ExperimentConfig, i: int, rr: RoundResult) -> None:
+    ev = rr.eval[0]
+    print(
+        f"[{config.name}] round {i + 1}/{config.n_rounds} seed={rr.seed} "
+        f"eval={'OK ' if rr.eval_success else 'FAIL'} len={ev.length} "
+        f"train_succ={rr.train_success_rate:.2f} first_succ={rr.first_success_episode} "
+        f"({rr.wall_time_s:.1f}s)",
+        flush=True,
+    )
+
+
+def run_experiment(
+    config: ExperimentConfig,
+    out_dir: str | Path | None = None,
+    verbose: bool = False,
+    workers: int = 1,
+) -> ExperimentResult:
+    """Run all rounds. ``workers > 1`` runs each round in a fresh *spawned* process,
+    which isolates global RNG state (relevant for FastPERBuffer) and parallelises."""
+    seeds = [config.base_seed + i for i in range(config.n_rounds)]
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn")) as pool:
+            rounds = []
+            for i, rr in enumerate(pool.map(_round_worker, [(config, s) for s in seeds])):
+                rounds.append(rr)
+                if verbose:
+                    _report(config, i, rr)
+        result = ExperimentResult(config=config, rounds=rounds)
+        if out_dir is not None:
+            save_experiment(result, Path(out_dir))
+        return result
+
+    rounds = []
+    for i, seed in enumerate(seeds):
         rr = run_round(config, seed)
         rounds.append(rr)
         if verbose:
-            ev = rr.eval[0]
-            print(
-                f"[{config.name}] round {i + 1}/{config.n_rounds} seed={seed} "
-                f"eval={'OK ' if rr.eval_success else 'FAIL'} len={ev.length} "
-                f"train_succ={rr.train_success_rate:.2f} first_succ={rr.first_success_episode} "
-                f"({rr.wall_time_s:.1f}s)",
-                flush=True,
-            )
+            _report(config, i, rr)
     result = ExperimentResult(config=config, rounds=rounds)
     if out_dir is not None:
         save_experiment(result, Path(out_dir))

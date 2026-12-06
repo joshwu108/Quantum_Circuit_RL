@@ -81,16 +81,41 @@ class EnvConfig:
 
 @dataclass(frozen=True)
 class ReplayConfig:
+    """Replay buffer choice. PER settings follow Schaul et al. (2016) defaults,
+    which are also reservoir.FastPERBuffer's defaults: alpha = 0.6, beta 0.4 -> 1."""
+
     kind: Literal["uniform", "per"] = "uniform"
     # PER-only settings (unused by the uniform buffer)
     alpha: float = 0.6
     beta_start: float = 0.4
     beta_end: float = 1.0
+    beta_anneal_episodes: int | None = None  # None -> anneal over the whole round
     epsilon: float = 1e-6
 
     def __post_init__(self) -> None:
         if self.kind not in ("uniform", "per"):
             raise ValueError("replay kind must be 'uniform' or 'per'")
+        if self.alpha < 0:
+            raise ValueError("alpha must be >= 0")
+        if not (0.0 <= self.beta_start <= self.beta_end <= 1.0):
+            raise ValueError("need 0 <= beta_start <= beta_end <= 1")
+        if self.beta_anneal_episodes is not None and self.beta_anneal_episodes < 1:
+            raise ValueError("beta_anneal_episodes must be >= 1")
+
+    def beta_at(self, episode: float, episodes_per_round: int) -> float | None:
+        """Linear importance-sampling exponent for training episode ``episode``.
+
+        Starts at ``beta_start`` on episode 0 and reaches ``beta_end`` on the last
+        annealing episode (``beta_anneal_episodes - 1`` or the round's last episode),
+        then stays there. Returns None for uniform replay.
+        """
+        if self.kind != "per":
+            return None
+        horizon = self.beta_anneal_episodes if self.beta_anneal_episodes is not None else episodes_per_round
+        if horizon <= 1:
+            return self.beta_end
+        frac = min(1.0, episode / (horizon - 1))
+        return self.beta_start + frac * (self.beta_end - self.beta_start)
 
 
 @dataclass(frozen=True)

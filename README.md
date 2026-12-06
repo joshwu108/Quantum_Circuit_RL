@@ -14,14 +14,16 @@ quantum_circuit_rl/
   dqn/config.py   validated hyperparameter dataclasses + YAML loader
   dqn/network.py  MLP Q-network (128-128 by default)
   dqn/replay.py   UniformReplayBuffer with a FastPERBuffer-compatible batch API
+  compare.py      paired bootstrap CIs, exact McNemar, LaTeX tables
   dqn/agent.py    DQN agent (hard/soft target, optional Double DQN / Huber)
   train.py        multi-round protocol, logging to CSV/JSON
   evaluate.py     greedy rollout (separate from training)
   analysis.py     comparison tables and training-curve plots
-configs/          bell_paper.yaml (lr 0.1), bell_baseline_lr1e-3.yaml, bell_paper_cap5.yaml
-scripts/          train.py, analyze.py
-docs/             SPEC.md (paper vs code vs ours), PLAN.md, NOTES_FOR_PRESENTATION.md
-tests/            54 tests (gates, env, replay, network, agent, train, analysis)
+configs/          bell_paper.yaml, bell_baseline_lr1e-3.yaml, bell_paper_cap5.yaml,
+                  bell_per_lr1e-3.yaml, bell_per_noIS_lr1e-3.yaml (beta = 0 ablation)
+scripts/          train.py, analyze.py, run_m2_sweep.py, compare.py
+docs/             SPEC.md, PLAN.md, RESULTS.md, NOTES_FOR_PRESENTATION.md
+tests/            82 tests (gates, env, replay, PER, network, agent, train, compare, analysis)
 ```
 
 ## Setup
@@ -40,6 +42,17 @@ Each run writes `config.yaml`, `episodes.csv` (per-episode reward / length / suc
 epsilon / loss), `rounds.csv` (per-seed greedy evaluation, first-success episode) and
 `summary.json`.
 
-## Status
-See `docs/PLAN.md`. Milestone 1 (environment + uniform-replay baseline) is complete;
-results are summarised in `results/figures/comparison.md` after running `analyze.py`.
+## Uniform vs. PER comparison (milestone 2)
+```bash
+uv run python scripts/run_m2_sweep.py --workers 12 --out results/m2      # 8 runs x 100 seeds
+uv run python scripts/compare.py --results results/m2 --out results/m2/figures
+```
+`compare.py` writes paired-bootstrap tables (CSV + LaTeX), the learning-rate control
+table and the beta = 0 ablation, plus `eval_success.png`, `first_success.png`,
+`q0_curves.png` and per-cell training curves.
+
+## Status and findings
+See `docs/PLAN.md` for milestones and `docs/RESULTS.md` for the full results. Short
+version: the uniform baseline reaches 95 % greedy success at lr 1e-3 (paper: 33 % at
+lr 0.1); PER is neutral at lr 1e-3 and lifts success from 10 % to 57 % at the paper's
+lr 0.1, mostly by compensating for the over-large step size.

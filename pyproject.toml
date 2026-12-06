@@ -8,6 +8,7 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=3.1.2",
     "pyyaml>=6.0.4",
+    "reservoir-replay[classic]",
     "tabulate>=0.10.0",
     "torch>=2.4",
 ]
@@ -21,3 +22,6 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.uv.sources]
+reservoir-replay = { git = "https://github.com/joshwu108/reservoir", rev = "f9156a0bb3de21cbc201617d21a2fa28a518430e" }

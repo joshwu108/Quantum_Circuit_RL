@@ -88,3 +88,16 @@ Paper's reported value for this cell (DQN, matrix representation, Bell Phi+): **
 * Whether paper rounds used a 5- or 20-gate cap is unclear (paper says 20, 2-qubit
   code says 5).
 * The paper's DQN table is a single number per task with no seeds or variance.
+
+## 6. Milestone 2: prioritized replay (our extension, not part of the paper)
+
+| Item | Setting |
+|---|---|
+| Library | `reservoir-replay` 0.7.0, `FastPERBuffer`, C sum-tree backend, installed from git commit `f9156a0`; source unmodified |
+| Priorities | new transitions get the running max priority; after each gradient step `update_priorities(indices, |TD|)` with `p = (|TD| + 1e-6)^0.6` |
+| Sampling | stratified proportional sampling (one draw per segment of the sum tree) |
+| IS weights | `w_i = (N P(i))^(-beta) / max_j w_j`, multiplied into the per-sample MSE before averaging |
+| beta | linear from 0.4 (episode 0) to 1.0 (last episode of the round), set on `buffer.beta` each episode |
+| Ablation | `beta = 0` throughout -> all weights 1 (prioritised sampling only) |
+| Determinism | `FastPERBuffer` draws from the legacy global `np.random`; `run_round` reseeds Python/NumPy/torch with the round seed; rounds optionally run in spawned processes (`--workers`) |
+| Everything else | identical to the uniform baseline config |

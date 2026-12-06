@@ -1,0 +1,5 @@
+| experiment                  |   n_rounds |   eval_success_rate |   train_success_rate_mean |   train_success_rate_std |   first_success_episode_median |   rounds_with_any_training_success |   mean_eval_length |
+|:----------------------------|-----------:|--------------------:|--------------------------:|-------------------------:|-------------------------------:|-----------------------------------:|-------------------:|
+| bell_dqn_uniform_paper      |        100 |                0.1  |                    0.078  |                0.0547357 |                             19 |                                 97 |              18.2  |
+| bell_dqn_uniform_paper_cap5 |        100 |                0.58 |                    0.1256 |                0.0675177 |                             20 |                                 96 |               3.26 |
+| bell_dqn_uniform_lr1e-3     |        100 |                0.95 |                    0.1879 |                0.0706441 |                             18 |                                 97 |               2.94 |

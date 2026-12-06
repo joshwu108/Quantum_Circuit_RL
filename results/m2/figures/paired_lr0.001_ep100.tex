@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Metric & PER & Uniform & $\Delta$ (PER $-$ Uniform) [95\% CI] \\
+\midrule
+Greedy eval success (fraction) & 0.900 & 0.950 & -0.050 [-0.100, +0.000] \\
+Training success rate & 0.182 & 0.188 & -0.006 [-0.018, +0.006] \\
+Episodes to first success (censored at budget) & 28.190 & 26.570 & +1.620 [-2.150, +5.410] \\
+Seeds with any training success (fraction) & 0.930 & 0.970 & -0.040 [-0.090, +0.000] \\
+Gate count of greedy circuit (20 = failure) & 3.800 & 2.940 & +0.860 [-0.040, +1.800] \\
+max_a Q(S0,a), last 10 episodes (optimum 95) & 72.002 & 80.695 & -8.692 [-14.237, -3.192] \\
+Std of max_a Q(S0,a) over last 10 episodes & 0.688 & 0.822 & -0.133 [-0.354, +0.136] \\
+Greedy-action changes at S0 during training & 14.710 & 14.880 & -0.170 [-1.410, +1.020] \\
+Mean |TD| on sampled batches, last 10 ep. (diagnostic) & 8.309 & 2.929 & +5.380 [+4.779, +5.970] \\
+Training objective, last 10 ep. (IS-weighted for PER; diagnostic) & 0.020 & 30.078 & -30.059 [-33.102, -26.955] \\
+\bottomrule
+\end{tabular}
+\caption{Paired PER vs. uniform replay, Bell $\Phi^+$, lr=0.001, 100 episodes/round, 100 seeds.}
+\label{tab:paired_lr0.001_ep100}
+\end{table}

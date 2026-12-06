@@ -1250,6 +1250,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "pyyaml" },
+    { name = "reservoir-replay", extra = ["classic"] },
     { name = "tabulate" },
     { name = "torch" },
 ]
@@ -1267,6 +1268,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pyyaml", specifier = ">=6.0.4" },
+    { name = "reservoir-replay", extras = ["classic"], git = "https://github.com/joshwu108/reservoir?rev=f9156a0bb3de21cbc201617d21a2fa28a518430e" },
     { name = "tabulate", specifier = ">=0.10.0" },
     { name = "torch", specifier = ">=2.4" },
 ]
@@ -1275,6 +1277,18 @@ requires-dist = [
 dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
+]
+
+[[package]]
+name = "reservoir-replay"
+version = "0.7.0"
+source = { git = "https://github.com/joshwu108/reservoir?rev=f9156a0bb3de21cbc201617d21a2fa28a518430e#f9156a0bb3de21cbc201617d21a2fa28a518430e" }
+
+[package.optional-dependencies]
+classic = [
+    { name = "gymnasium" },
+    { name = "numpy" },
+    { name = "torch" },
 ]
 
 [[package]]

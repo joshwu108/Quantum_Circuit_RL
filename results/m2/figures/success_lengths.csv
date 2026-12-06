@@ -1,0 +1,9 @@
+cell,method,n_success,mean_gates,frac_minimal_2_gates
+lr0.001_ep25,per,1,2.0,1.0
+lr0.001_ep25,uniform,4,2.0,1.0
+lr0.001_ep50,per,57,2.0,1.0
+lr0.001_ep50,uniform,58,2.0,1.0
+lr0.001_ep100,per,90,2.0,1.0
+lr0.001_ep100,uniform,95,2.042105263157895,0.9789473684210527
+lr0.1_ep100,per,57,2.0,1.0
+lr0.1_ep100,uniform,10,2.0,1.0

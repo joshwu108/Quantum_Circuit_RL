@@ -1,0 +1,25 @@
+cell,control,metric,label,per_beta0_mean,control_mean,diff,ci_lo,ci_hi,n_pairs,p_mcnemar
+lr0.001_ep50,uniform,eval_success,Greedy eval success (fraction),0.63,0.58,0.05,-0.02,0.13,100,0.3017578125
+lr0.001_ep50,uniform,train_success_rate,Training success rate,0.08399999999999999,0.087,-0.0030000000000000005,-0.0106,0.0042,100,
+lr0.001_ep50,uniform,first_success_episode,Episodes to first success (censored at budget),23.34,23.13,0.21,-1.59,1.9802499999999963,100,
+lr0.001_ep50,uniform,q0_max_final,"max_a Q(S0,a), last 10 episodes (optimum 95)",46.579177341491,33.592765077646824,12.98641226384416,8.016476019543129,18.318767094041778,100,
+lr0.001_ep50,per,eval_success,Greedy eval success (fraction),0.63,0.57,0.06,-0.02,0.14,100,0.237884521484375
+lr0.001_ep50,per,train_success_rate,Training success rate,0.08399999999999999,0.07980000000000001,0.004199999999999999,-0.0029999999999999988,0.011600000000000001,100,
+lr0.001_ep50,per,first_success_episode,Episodes to first success (censored at budget),23.34,24.2,-0.86,-2.69,1.02,100,
+lr0.001_ep50,per,q0_max_final,"max_a Q(S0,a), last 10 episodes (optimum 95)",46.579177341491,31.051990047190344,15.527187294300646,9.961447766170094,21.13814416446154,100,
+lr0.001_ep100,uniform,eval_success,Greedy eval success (fraction),0.93,0.95,-0.02,-0.07,0.03,100,0.6875
+lr0.001_ep100,uniform,train_success_rate,Training success rate,0.18660000000000004,0.18790000000000004,-0.0012999999999999984,-0.0127,0.009200000000000003,100,
+lr0.001_ep100,uniform,first_success_episode,Episodes to first success (censored at budget),27.47,26.57,0.9,-2.38,4.33,100,
+lr0.001_ep100,uniform,q0_max_final,"max_a Q(S0,a), last 10 episodes (optimum 95)",82.08904677966983,80.69464306780695,1.3944037118628616,-4.15086180079691,7.015222026435655,100,
+lr0.001_ep100,per,eval_success,Greedy eval success (fraction),0.93,0.9,0.03,-0.03,0.09,100,0.5078125
+lr0.001_ep100,per,train_success_rate,Training success rate,0.18660000000000004,0.18159999999999996,0.005,-0.008899999999999998,0.018600000000000002,100,
+lr0.001_ep100,per,first_success_episode,Episodes to first success (censored at budget),27.47,28.19,-0.72,-5.070249999999998,3.7202499999999965,100,
+lr0.001_ep100,per,q0_max_final,"max_a Q(S0,a), last 10 episodes (optimum 95)",82.08904677966983,72.00228613941371,10.086760640256108,3.9365847152663385,16.03367753426209,100,
+lr0.1_ep100,uniform,eval_success,Greedy eval success (fraction),0.44,0.1,0.34,0.23,0.45,100,1.4051624930289108e-07
+lr0.1_ep100,uniform,train_success_rate,Training success rate,0.11149999999999999,0.078,0.033499999999999995,0.018099999999999998,0.0495,100,
+lr0.1_ep100,uniform,first_success_episode,Episodes to first success (censored at budget),26.53,25.57,0.96,-2.9802499999999976,5.1,100,
+lr0.1_ep100,uniform,q0_max_final,"max_a Q(S0,a), last 10 episodes (optimum 95)",33.649324436858286,7.45562636411935,26.193698072738943,20.87304218888544,31.83264949017558,100,
+lr0.1_ep100,per,eval_success,Greedy eval success (fraction),0.44,0.57,-0.13,-0.27,0.01,100,0.09191454981585423
+lr0.1_ep100,per,train_success_rate,Training success rate,0.11149999999999999,0.12890000000000001,-0.017400000000000002,-0.0361,0.0023,100,
+lr0.1_ep100,per,first_success_episode,Episodes to first success (censored at budget),26.53,27.61,-1.08,-6.06,3.83,100,
+lr0.1_ep100,per,q0_max_final,"max_a Q(S0,a), last 10 episodes (optimum 95)",33.649324436858286,27.546151623971763,6.103172812886536,-3.0279882421020403,14.432983933331817,100,

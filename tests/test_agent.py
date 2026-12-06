@@ -105,3 +105,17 @@ def test_config_rejects_bad_values():
         DQNConfig(gamma=1.5)
     with pytest.raises(ValueError):
         DQNConfig(target_update="sometimes")
+
+
+def test_learn_result_reports_unweighted_td_and_mean_is_weight():
+    agent, buf = make_agent()
+    _fill(buf, 20)
+    result = agent.learn()
+    assert result.mean_abs_td == pytest.approx(float(np.mean(result.td_errors)))
+    assert result.mean_is_weight == 1.0  # uniform replay has unit weights
+
+
+def test_start_state_q_values_have_one_entry_per_action():
+    agent, _ = make_agent()
+    q0 = agent.q_values(np.zeros(OBS, dtype=np.float32))
+    assert q0.shape == (ACTS,) and np.all(np.isfinite(q0))

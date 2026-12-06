@@ -1,0 +1,11 @@
+cell,lr,episodes,metric,label,per_mean,uniform_mean,diff,ci_lo,ci_hi,n_pairs,p_mcnemar
+lr0.001_ep100,0.001,100,eval_success,Greedy eval success (fraction),0.9,0.95,-0.05,-0.1,0.0,100,0.125
+lr0.001_ep100,0.001,100,train_success_rate,Training success rate,0.18159999999999996,0.18790000000000004,-0.006300000000000001,-0.0183,0.0058000000000000005,100,
+lr0.001_ep100,0.001,100,first_success_episode,Episodes to first success (censored at budget),28.19,26.57,1.62,-2.1502499999999976,5.41,100,
+lr0.001_ep100,0.001,100,any_training_success,Seeds with any training success (fraction),0.93,0.97,-0.04,-0.09,0.0,100,0.21875
+lr0.001_ep100,0.001,100,eval_length,Gate count of greedy circuit (20 = failure),3.8,2.94,0.86,-0.04,1.8,100,
+lr0.001_ep100,0.001,100,q0_max_final,"max_a Q(S0,a), last 10 episodes (optimum 95)",72.00228613941371,80.69464306780695,-8.692356928393245,-14.23737061934657,-3.1922601403389157,100,
+lr0.001_ep100,0.001,100,q0_max_std_final,"Std of max_a Q(S0,a) over last 10 episodes",0.68830124379579,0.8217213058635063,-0.13342006206771645,-0.3542351848832754,0.13647472054756396,100,
+lr0.001_ep100,0.001,100,greedy_flips,Greedy-action changes at S0 during training,14.71,14.88,-0.17,-1.4102499999999978,1.02,100,
+lr0.001_ep100,0.001,100,final_abs_td,"Mean |TD| on sampled batches, last 10 ep. (diagnostic)",8.309326028677424,2.9293627494663084,5.379963279211117,4.7788388092484375,5.970093363725586,100,
+lr0.001_ep100,0.001,100,final_loss,"Training objective, last 10 ep. (IS-weighted for PER; diagnostic)",0.019628417895938503,30.078294022857435,-30.058665604961497,-33.102093410138025,-26.954598212929707,100,

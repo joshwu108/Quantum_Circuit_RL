@@ -22,8 +22,10 @@ from quantum_circuit_rl.dqn.replay import ReplayBuffer
 
 @dataclass(frozen=True)
 class LearnResult:
-    loss: float
+    loss: float  # the optimised objective (importance-weighted for PER)
     td_errors: np.ndarray  # absolute TD errors, shape (batch,)
+    mean_abs_td: float  # unweighted mean |TD error| on the sampled batch
+    mean_is_weight: float  # mean importance-sampling weight (1.0 for uniform replay)
 
 
 class DQNAgent:
@@ -100,7 +102,18 @@ class DQNAgent:
 
         abs_td = td_errors.abs().cpu().numpy()
         self.buffer.update_priorities(batch.indices, abs_td)
-        return LearnResult(loss=float(loss.item()), td_errors=abs_td)
+        return LearnResult(
+            loss=float(loss.item()),
+            td_errors=abs_td,
+            mean_abs_td=float(abs_td.mean()),
+            mean_is_weight=float(weights.mean().item()),
+        )
+
+    def q_values(self, obs: np.ndarray) -> np.ndarray:
+        """Q(obs, .) from the online network, as a numpy vector (diagnostics)."""
+        with torch.no_grad():
+            q = self.q_network(torch.as_tensor(obs, dtype=torch.float32, device=self.device).unsqueeze(0))
+        return q.squeeze(0).cpu().numpy()
 
     def update_target_network(self) -> None:
         """Hard copy (authors' code) or Polyak average theta_bar <- (1-tau) theta_bar + tau theta (paper text)."""

@@ -1,0 +1,41 @@
+name: bell_per_lr0.001_ep50
+n_rounds: 100
+episodes_per_round: 50
+eval_episodes: 1
+target_update_every_episodes: 25
+base_seed: 0
+device: cpu
+env:
+  task: bell_phi_plus
+  max_steps: 20
+  success_reward: 100.0
+  step_reward: 0.0
+  fidelity_threshold: 0.99
+dqn:
+  gamma: 0.95
+  learning_rate: 0.001
+  batch_size: 64
+  buffer_size: 10000
+  hidden_sizes:
+  - 128
+  - 128
+  loss: mse
+  double_dqn: false
+  grad_clip_norm: null
+  target_update: hard
+  target_tau: 0.1
+  learning_starts: 0
+  train_frequency: 1
+epsilon:
+  start: 0.9
+  end: 0.05
+  decay: 0.995
+  schedule: exponential
+  linear_episodes: 100
+replay:
+  kind: per
+  alpha: 0.6
+  beta_start: 0.4
+  beta_end: 1.0
+  beta_anneal_episodes: null
+  epsilon: 1.0e-06
