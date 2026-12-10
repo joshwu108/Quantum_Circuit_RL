@@ -1,4 +1,4 @@
-# Quantum circuit design with DQN: uniform replay vs. prioritized replay
+# Quantum circuit design with DQN
 
 Reproduction and extension of *Reinforcement Learning for Quantum Circuit Design:
 Using Matrix Representations* (arXiv:2501.16509), forward matrix MDP, Bell `|Phi+>`
